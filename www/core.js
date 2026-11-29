@@ -1435,6 +1435,39 @@ function syncNative(){try{
     low}));
 }catch(e){}}
 
+/* ---------- Apple Watch companion (iOS build only) ----------
+   The watch never runs its own workout logic — it mirrors whatever the
+   phone's player (PL) is doing and sends back taps, so weight presets, rest
+   math and history all stay driven by this file, same as the phone screen. */
+function watchBridge(){return window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.WatchBridge;}
+function pushWatch(){
+  const wb=watchBridge();if(!wb)return;
+  try{
+    if(!PL){wb.sendState({state:JSON.stringify({active:false})});return;}
+    const w=PL.w,e=w.exercises[PL.i],sets=ensureSets(e);
+    const si=sets.findIndex(x=>!x.done);
+    const doneCount=w.exercises.reduce((n,x)=>n+ensureSets(x).filter(s=>s.done).length,0);
+    const totalCount=w.exercises.reduce((n,x)=>n+ensureSets(x).length,0);
+    wb.sendState({state:JSON.stringify({
+      active:true,exercise:e.n,
+      setNum:(si<0?sets.length:si+1),setTotal:sets.length,
+      reps:si<0?(sets[sets.length-1]||{}).r||0:sets[si].r,
+      weight:si<0?(sets[sets.length-1]||{}).w||0:sets[si].w,
+      resting:!!PL.resting,restLeft:PL.left||0,restTotal:PL.total||0,
+      elapsed:PL.elapsed||0,doneCount,totalCount})});
+  }catch(err){}
+}
+function initWatchBridge(){
+  const wb=watchBridge();if(!wb)return;
+  wb.addListener("watchCommand",cmd=>{
+    if(!cmd||!PL)return;
+    if(cmd.action==="logSet")logSet();
+    else if(cmd.action==="skipRest"){stopRest();drawPlayer();}
+    else if(cmd.action==="addRest"){PL.left+=+cmd.seconds||20;PL.total+=+cmd.seconds||20;PL.fired=false;clearAlert();drawPlayer();}
+    else if(cmd.action==="endWorkout")endPlayer();
+  });
+}
+
 /* called by the Android shell when "Protocol followed" is tapped in a notification */
 window.vialbackAck=function(dateKey){
   try{
@@ -2524,6 +2557,7 @@ function drawPlayer(){
         <button class="plog" id="plLog">Log set &amp; rest <span>✓</span></button>`}
       </div></div>`;
   el.classList.add("on");
+  pushWatch();
   $("#plClose").onclick=endPlayer;
   applyLang();
   $("#plList").onclick=()=>{PL.listOpen=true;drawPlayer();};
@@ -2606,6 +2640,7 @@ function finishPlayer(){
   w.touched=Date.now();w.durMin=mins;save();
   clearInterval(PL.tick);PL=null;clearAlert();
   $("#player").classList.remove("on");
+  pushWatch();
   toast("Workout complete · "+mins+" min");
   selDay=parseISO(key);setTab("gym");
 }
@@ -2613,6 +2648,7 @@ function endPlayer(){
   const key=PL?PL.key:iso(selDay);
   if(PL){clearInterval(PL.tick);PL.w.durMin=Math.round(PL.elapsed/60);save();}
   PL=null;clearAlert();$("#player").classList.remove("on");
+  pushWatch();
   selDay=parseISO(key);setTab("gym");
 }
 function exHistPop(name){
@@ -9307,7 +9343,7 @@ $("#gearView").onclick=e=>{if(e.target.id==="gearView")closeGear();};
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#deepView").classList.contains("on"))closeDeep();});
 if(!S.foods.length&&S.meals.length){const seen={};
   S.meals.forEach(m=>{const k=foodKey(m.name);if(!seen[k]){seen[k]=1;saveFoodItem(m);}});save();}
-applyLabRanges();initTips();renderTrack();syncNative();applyLang();watchLang();syncCycBtn();
+applyLabRanges();initTips();renderTrack();syncNative();initWatchBridge();applyLang();watchLang();syncCycBtn();
 /* repair any period list fragmented by the old edit behaviour */
 if(cycS().periods.length){const before=JSON.stringify(cycS().periods);
   if(JSON.stringify(cycNormalise())!==before)save();}

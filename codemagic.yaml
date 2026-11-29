@@ -12,11 +12,16 @@ workflows:
       ios_signing:
         provisioning_profiles:
           - thelab_appstore
+          - thelab_watch_appstore
         certificates:
           - thelab-distribution
     scripts:
       - name: Install web dependencies
         script: npm install
+      - name: Generate the Xcode project (adds the watch target XcodeGen owns)
+        script: |
+          brew list xcodegen &>/dev/null || brew install xcodegen
+          cd ios && xcodegen generate
       - name: Sync Capacitor into the iOS project
         script: npx cap sync ios
       - name: Apply signing profile

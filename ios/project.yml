@@ -1,0 +1,75 @@
+name: App
+options:
+  createIntermediateGroups: true
+  deploymentTarget:
+    iOS: "13.0"
+    watchOS: "9.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+
+targets:
+  App:
+    type: application
+    platform: iOS
+    deploymentTarget: "13.0"
+    sources:
+      - path: App
+        excludes:
+          - "public/**"
+    resources:
+      - path: App/public
+        type: folder
+        buildPhase: resources
+    info:
+      path: App/Info.plist
+    settings:
+      base:
+        PRODUCT_NAME: "$(TARGET_NAME)"
+        PRODUCT_BUNDLE_IDENTIFIER: com.cappie.thelab
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        IPHONEOS_DEPLOYMENT_TARGET: "13.0"
+    dependencies:
+      - sdk: WatchConnectivity.framework
+      - target: TheLabWatch
+        embed: true
+
+  TheLabWatch:
+    type: application
+    platform: watchOS
+    deploymentTarget: "9.0"
+    sources:
+      - path: TheLabWatch
+        excludes:
+          - "Info.plist"
+          - "TheLabWatch.entitlements"
+    info:
+      path: TheLabWatch/Info.plist
+    entitlements:
+      path: TheLabWatch/TheLabWatch.entitlements
+    settings:
+      base:
+        PRODUCT_NAME: "$(TARGET_NAME)"
+        PRODUCT_BUNDLE_IDENTIFIER: com.cappie.thelab.watchapp
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        WATCHOS_DEPLOYMENT_TARGET: "9.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SKIP_INSTALL: "NO"
+    dependencies:
+      - sdk: WatchConnectivity.framework
+      - sdk: HealthKit.framework
+
+schemes:
+  App:
+    build:
+      targets:
+        App: all
+        TheLabWatch: all
+    run:
+      config: Debug
+    archive:
+      config: Release
