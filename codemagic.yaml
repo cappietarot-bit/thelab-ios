@@ -28,20 +28,6 @@ workflows:
         script: npx cap update ios
       - name: Apply signing profile
         script: xcode-project use-profiles
-      - name: Set build number
-        script: |
-          # $PROJECT_BUILD_NUMBER came back lower than a version already on
-          # App Store Connect and got the upload rejected twice now even
-          # after switching to a timestamp, so verify the edit actually
-          # lands instead of assuming the pattern still matches what
-          # xcodegen writes (it may quote the value).
-          BUILD_NUM=$(date +%s)
-          echo "Setting CURRENT_PROJECT_VERSION to $BUILD_NUM"
-          echo "--- before ---"
-          grep -n "CURRENT_PROJECT_VERSION" ios/App/App.xcodeproj/project.pbxproj
-          sed -i '' -E "s/CURRENT_PROJECT_VERSION = \"?[0-9]+\"?;/CURRENT_PROJECT_VERSION = $BUILD_NUM;/g" ios/App/App.xcodeproj/project.pbxproj
-          echo "--- after ---"
-          grep -n "CURRENT_PROJECT_VERSION" ios/App/App.xcodeproj/project.pbxproj
       - name: Write export options
         script: |
           mkdir -p build/ios/xcarchive build/ios/ipa
@@ -70,18 +56,20 @@ workflows:
           EOF
       - name: Archive the app
         script: |
-          # The same DerivedData folder hash showed up across every build
-          # attempt on this machine (Xcode keys it off the project's path,
-          # not its content), and the archive kept shipping an old cached
-          # Info.plist even though the pbxproj's own CURRENT_PROJECT_VERSION
-          # was verified fresh right before archiving. A unique, cleared
-          # DerivedData path per build removes that stale-cache possibility
-          # entirely instead of chasing it further.
+          # Editing project.pbxproj's CURRENT_PROJECT_VERSION never made it
+          # into the archived Info.plist across several verified attempts -
+          # confirmed both before and after the edit, and even with a fresh
+          # DerivedData path, so something besides a stale cache is
+          # overriding it. A command-line build setting has the highest
+          # precedence Xcode has, which settles it regardless of the cause.
+          BUILD_NUM=$(date +%s)
+          echo "Archiving with CURRENT_PROJECT_VERSION=$BUILD_NUM"
           rm -rf build/DerivedData
           xcodebuild -workspace "ios/App/App.xcworkspace" -scheme "App" \
             -archivePath "build/ios/xcarchive/App.xcarchive" \
             -derivedDataPath "build/DerivedData" \
             archive COMPILER_INDEX_STORE_ENABLE=NO \
+            CURRENT_PROJECT_VERSION="$BUILD_NUM" \
             DEVELOPMENT_TEAM=HQ8S9SR5YU \
             CODE_SIGN_IDENTITY="Apple Distribution" \
             CODE_SIGN_STYLE=Manual
