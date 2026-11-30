@@ -56,6 +56,12 @@ workflows:
           </dict>
           </plist>
           EOF
+          echo "HOME is $HOME"
+          file "$HOME/export_options.plist"
+          ls -la "$HOME/export_options.plist"
+          plutil -p "$HOME/export_options.plist"
+          plutil -convert binary1 "$HOME/export_options.plist"
+          file "$HOME/export_options.plist"
           plutil -p "$HOME/export_options.plist"
       - name: Build the IPA
         script: |
