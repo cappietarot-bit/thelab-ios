@@ -33,7 +33,8 @@ workflows:
           sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $PROJECT_BUILD_NUMBER;/g" ios/App/App.xcodeproj/project.pbxproj
       - name: Write export options with a method name the current Xcode accepts
         script: |
-          cat > "$HOME/export_options.plist" << 'EOF'
+          mkdir -p build/ios/xcarchive build/ios/ipa
+          cat > export_options.plist << 'EOF'
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0">
@@ -56,22 +57,22 @@ workflows:
           </dict>
           </plist>
           EOF
-          echo "HOME is $HOME"
-          file "$HOME/export_options.plist"
-          ls -la "$HOME/export_options.plist"
-          plutil -p "$HOME/export_options.plist"
-          plutil -convert binary1 "$HOME/export_options.plist"
-          file "$HOME/export_options.plist"
-          plutil -p "$HOME/export_options.plist"
-      - name: Build the IPA
+      - name: Archive the app (same command the signing tool used successfully)
         script: |
-          xcode-project build-ipa \
-            --workspace "ios/App/App.xcworkspace" \
-            --scheme "App" \
-            --export-options-plist "$HOME/export_options.plist"
+          xcodebuild -workspace "ios/App/App.xcworkspace" -scheme "App" \
+            -archivePath "build/ios/xcarchive/App.xcarchive" \
+            archive COMPILER_INDEX_STORE_ENABLE=NO \
+            DEVELOPMENT_TEAM=HQ8S9SR5YU \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            CODE_SIGN_STYLE=Manual
+      - name: Export the IPA directly, bypassing the signing tool's own broken export-options validator
+        script: |
+          xcodebuild -exportArchive \
+            -archivePath "build/ios/xcarchive/App.xcarchive" \
+            -exportPath "build/ios/ipa" \
+            -exportOptionsPlist "export_options.plist"
     artifacts:
       - build/ios/ipa/*.ipa
-      - /tmp/xcodebuild_logs/*.log
     publishing:
       app_store_connect:
         auth: integration
