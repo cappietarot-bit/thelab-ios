@@ -31,6 +31,9 @@ workflows:
       - name: Set build number
         script: |
           sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $PROJECT_BUILD_NUMBER;/g" ios/App/App.xcodeproj/project.pbxproj
+      - name: Fix the export method name for the current Xcode
+        script: |
+          /usr/libexec/PlistBuddy -c "Set :method app-store-connect" "$HOME/export_options.plist"
       - name: Build the IPA
         script: |
           xcode-project build-ipa \
