@@ -21,7 +21,7 @@ workflows:
       - name: Generate the Xcode project (adds the watch target XcodeGen owns)
         script: |
           brew list xcodegen &>/dev/null || brew install xcodegen
-          cd ios && xcodegen generate
+          cd ios/App && xcodegen generate
       - name: Sync Capacitor into the iOS project
         script: npx cap sync ios
       - name: Apply signing profile

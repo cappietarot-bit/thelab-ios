@@ -17,7 +17,6 @@ targets:
       - path: App
         excludes:
           - "public/**"
-    resources:
       - path: App/public
         type: folder
         buildPhase: resources
