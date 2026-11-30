@@ -117,6 +117,15 @@ workflows:
           /usr/libexec/PlistBuddy -c "Add :WKCompanionAppBundleIdentifier string com.cappie.thelab" "$WATCH/Info.plist" 2>/dev/null \
             || /usr/libexec/PlistBuddy -c "Set :WKCompanionAppBundleIdentifier com.cappie.thelab" "$WATCH/Info.plist"
 
+          # App Store Connect's own processing (after the upload itself
+          # succeeded) rejected the build for missing purpose strings -
+          # NSHealthShareUsageDescription / NSHealthUpdateUsageDescription -
+          # again both present in the source Info.plist, same pattern.
+          /usr/libexec/PlistBuddy -c "Add :NSHealthShareUsageDescription string 'The Lab reads your heart rate and active calories on your wrist while you train, so the on-watch screen can show them during a set.'" "$WATCH/Info.plist" 2>/dev/null \
+            || /usr/libexec/PlistBuddy -c "Set :NSHealthShareUsageDescription 'The Lab reads your heart rate and active calories on your wrist while you train, so the on-watch screen can show them during a set.'" "$WATCH/Info.plist"
+          /usr/libexec/PlistBuddy -c "Add :NSHealthUpdateUsageDescription string 'The Lab logs your workouts to Health so they count toward your Move and Exercise rings.'" "$WATCH/Info.plist" 2>/dev/null \
+            || /usr/libexec/PlistBuddy -c "Set :NSHealthUpdateUsageDescription 'The Lab logs your workouts to Health so they count toward your Move and Exercise rings.'" "$WATCH/Info.plist"
+
           # Same pattern again on the next upload attempt: "No orientations
           # were specified in the com.cappie.thelab bundle" even though the
           # source Info.plist has UISupportedInterfaceOrientations. Rebuild
