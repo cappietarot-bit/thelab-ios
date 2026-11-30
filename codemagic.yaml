@@ -65,6 +65,16 @@ workflows:
             DEVELOPMENT_TEAM=HQ8S9SR5YU \
             CODE_SIGN_IDENTITY="Apple Distribution" \
             CODE_SIGN_STYLE=Manual
+      - name: Find the export method names this Xcode actually accepts
+        script: |
+          IDE_DIST="/Applications/Xcode.app/Contents/SharedFrameworks/IDEFoundation.framework/Versions/A/IDEFoundation"
+          find /Applications/Xcode.app -iname "*IDEDistribution*" -maxdepth 6 2>/dev/null
+          for f in /Applications/Xcode.app/Contents/SharedFrameworks/IDEDistribution.framework/Versions/A/IDEDistribution "$IDE_DIST"; do
+            if [ -f "$f" ]; then
+              echo "--- strings from $f ---"
+              strings "$f" | grep -iE "^(app-store|ad-hoc|enterprise|development|release-testing|debugging|validation|testflight|mac-application|package)([a-z-]*)$" | sort -u
+            fi
+          done
       - name: Export the IPA directly, bypassing the signing tool's own broken export-options validator
         script: |
           xcodebuild -exportArchive \
