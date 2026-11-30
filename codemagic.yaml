@@ -79,6 +79,34 @@ workflows:
             DEVELOPMENT_TEAM=HQ8S9SR5YU \
             CODE_SIGN_IDENTITY="Apple Distribution" \
             CODE_SIGN_STYLE=Manual
+      - name: Force the build number into the already-archived bundles
+        script: |
+          # Every attempt to make the build pick up a new CURRENT_PROJECT_VERSION
+          # through the normal channels - project.pbxproj, a command-line
+          # override (Xcode's highest-precedence mechanism), a clean
+          # DerivedData path, a fully wiped build directory - still produced
+          # an archive with CFBundleVersion stuck at the original value.
+          # App Store Connect already has 1.0 (3) uploaded, so editing the
+          # archive's own Info.plist directly after the fact, then re-signing
+          # (any Info.plist edit invalidates the existing signature), settles
+          # it without depending on figuring out why the build-time paths
+          # don't take effect.
+          BUILD_NUM=$(date +%s)
+          echo "Setting CFBundleVersion to $BUILD_NUM directly in the archive"
+          ARCHIVE="build/ios/xcarchive/App.xcarchive"
+          APP="$ARCHIVE/Products/Applications/App.app"
+          WATCH="$APP/Watch/TheLabWatch.app"
+          IDENTITY="Apple Distribution: RYAN A BORGES (HQ8S9SR5YU)"
+
+          codesign -d --entitlements :- "$WATCH" > /tmp/watch.entitlements
+          codesign -d --entitlements :- "$APP" > /tmp/app.entitlements
+
+          /usr/libexec/PlistBuddy -c "Set :ApplicationProperties:CFBundleVersion $BUILD_NUM" "$ARCHIVE/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUM" "$WATCH/Info.plist"
+          /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUM" "$APP/Info.plist"
+
+          codesign --force --sign "$IDENTITY" --entitlements /tmp/watch.entitlements "$WATCH"
+          codesign --force --sign "$IDENTITY" --entitlements /tmp/app.entitlements "$APP"
       - name: Export the IPA
         script: |
           xcodebuild -exportArchive \
