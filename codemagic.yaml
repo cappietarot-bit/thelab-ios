@@ -98,12 +98,26 @@ workflows:
           WATCH="$APP/Watch/TheLabWatch.app"
           IDENTITY="Apple Distribution: RYAN A BORGES (HQ8S9SR5YU)"
 
+          echo "--- watch Info.plist as archived, before any edits ---"
+          plutil -p "$WATCH/Info.plist"
+
           codesign -d --entitlements :- "$WATCH" > /tmp/watch.entitlements
           codesign -d --entitlements :- "$APP" > /tmp/app.entitlements
 
           /usr/libexec/PlistBuddy -c "Set :ApplicationProperties:CFBundleVersion $BUILD_NUM" "$ARCHIVE/Info.plist"
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUM" "$WATCH/Info.plist"
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUM" "$APP/Info.plist"
+
+          # altool rejected the IPA: "Missing Info.plist value ... WKApplication
+          # ... required in App.app/Watch/TheLabWatch.app" - the same pattern as
+          # CFBundleVersion, a key that's in the source Info.plist but not what
+          # actually got archived. Add it directly rather than chase why again.
+          /usr/libexec/PlistBuddy -c "Add :WKApplication bool true" "$WATCH/Info.plist" 2>/dev/null \
+            || /usr/libexec/PlistBuddy -c "Set :WKApplication true" "$WATCH/Info.plist"
+          /usr/libexec/PlistBuddy -c "Add :WKCompanionAppBundleIdentifier string com.cappie.thelab" "$WATCH/Info.plist" 2>/dev/null \
+            || /usr/libexec/PlistBuddy -c "Set :WKCompanionAppBundleIdentifier com.cappie.thelab" "$WATCH/Info.plist"
+          echo "--- watch Info.plist after the fix ---"
+          plutil -p "$WATCH/Info.plist"
 
           codesign --force --sign "$IDENTITY" --entitlements /tmp/watch.entitlements "$WATCH"
           codesign --force --sign "$IDENTITY" --entitlements /tmp/app.entitlements "$APP"
