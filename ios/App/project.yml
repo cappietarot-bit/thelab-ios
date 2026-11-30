@@ -57,7 +57,7 @@ targets:
         CURRENT_PROJECT_VERSION: "1"
         WATCHOS_DEPLOYMENT_TARGET: "9.0"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        SKIP_INSTALL: "NO"
+        SKIP_INSTALL: "YES"
     dependencies:
       - sdk: WatchConnectivity.framework
       - sdk: HealthKit.framework
