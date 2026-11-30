@@ -31,16 +31,38 @@ workflows:
       - name: Set build number
         script: |
           sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $PROJECT_BUILD_NUMBER;/g" ios/App/App.xcodeproj/project.pbxproj
-      - name: Fix the export method name for the current Xcode
+      - name: Write export options with a method name the current Xcode accepts
         script: |
-          plutil -p "$HOME/export_options.plist"
-          plutil -replace method -string app-store-connect "$HOME/export_options.plist"
+          cat > "$HOME/export_options.plist" << 'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>teamID</key>
+            <string>HQ8S9SR5YU</string>
+            <key>signingStyle</key>
+            <string>manual</string>
+            <key>signingCertificate</key>
+            <string>Apple Distribution</string>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>com.cappie.thelab</key>
+              <string>The Lab App Store</string>
+              <key>com.cappie.thelab.watchapp</key>
+              <string>thelab_watch_appstore</string>
+            </dict>
+          </dict>
+          </plist>
+          EOF
           plutil -p "$HOME/export_options.plist"
       - name: Build the IPA
         script: |
           xcode-project build-ipa \
             --workspace "ios/App/App.xcworkspace" \
-            --scheme "App"
+            --scheme "App" \
+            --export-options-plist "$HOME/export_options.plist"
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
