@@ -70,11 +70,17 @@ workflows:
           EOF
       - name: Archive the app
         script: |
-          echo "--- CURRENT_PROJECT_VERSION as xcodebuild actually resolves it ---"
-          xcodebuild -workspace "ios/App/App.xcworkspace" -scheme "App" -configuration Release \
-            -showBuildSettings 2>/dev/null | grep -i "CURRENT_PROJECT_VERSION"
+          # The same DerivedData folder hash showed up across every build
+          # attempt on this machine (Xcode keys it off the project's path,
+          # not its content), and the archive kept shipping an old cached
+          # Info.plist even though the pbxproj's own CURRENT_PROJECT_VERSION
+          # was verified fresh right before archiving. A unique, cleared
+          # DerivedData path per build removes that stale-cache possibility
+          # entirely instead of chasing it further.
+          rm -rf build/DerivedData
           xcodebuild -workspace "ios/App/App.xcworkspace" -scheme "App" \
             -archivePath "build/ios/xcarchive/App.xcarchive" \
+            -derivedDataPath "build/DerivedData" \
             archive COMPILER_INDEX_STORE_ENABLE=NO \
             DEVELOPMENT_TEAM=HQ8S9SR5YU \
             CODE_SIGN_IDENTITY="Apple Distribution" \
