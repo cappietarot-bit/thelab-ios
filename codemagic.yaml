@@ -82,6 +82,18 @@ workflows:
             -archivePath "build/ios/xcarchive/App.xcarchive" \
             -exportPath "build/ios/ipa" \
             -exportOptionsPlist "export_options.plist"
+      - name: Confirm the actual CFBundleVersion baked into the archive and IPA
+        script: |
+          echo "--- archive's own Info.plist ---"
+          /usr/libexec/PlistBuddy -c "Print" "build/ios/xcarchive/App.xcarchive/Info.plist" || true
+          echo "--- app binary inside the archive ---"
+          APP_PLIST="build/ios/xcarchive/App.xcarchive/Products/Applications/App.app/Info.plist"
+          plutil -p "$APP_PLIST" | grep -i "CFBundleVersion\|CFBundleShortVersionString"
+          echo "--- exported ipa ---"
+          rm -rf /tmp/ipa_check && mkdir -p /tmp/ipa_check
+          unzip -q build/ios/ipa/*.ipa -d /tmp/ipa_check
+          IPA_PLIST=$(find /tmp/ipa_check/Payload -maxdepth 2 -name Info.plist | head -1)
+          plutil -p "$IPA_PLIST" | grep -i "CFBundleVersion\|CFBundleShortVersionString"
     artifacts:
       - build/ios/ipa/*.ipa
     publishing:
