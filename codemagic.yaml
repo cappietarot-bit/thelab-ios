@@ -31,10 +31,17 @@ workflows:
       - name: Set build number
         script: |
           # $PROJECT_BUILD_NUMBER came back lower than a version already on
-          # App Store Connect and got the upload rejected - a plain Unix
-          # timestamp is always higher than anything that came before it.
+          # App Store Connect and got the upload rejected twice now even
+          # after switching to a timestamp, so verify the edit actually
+          # lands instead of assuming the pattern still matches what
+          # xcodegen writes (it may quote the value).
           BUILD_NUM=$(date +%s)
-          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $BUILD_NUM;/g" ios/App/App.xcodeproj/project.pbxproj
+          echo "Setting CURRENT_PROJECT_VERSION to $BUILD_NUM"
+          echo "--- before ---"
+          grep -n "CURRENT_PROJECT_VERSION" ios/App/App.xcodeproj/project.pbxproj
+          sed -i '' -E "s/CURRENT_PROJECT_VERSION = \"?[0-9]+\"?;/CURRENT_PROJECT_VERSION = $BUILD_NUM;/g" ios/App/App.xcodeproj/project.pbxproj
+          echo "--- after ---"
+          grep -n "CURRENT_PROJECT_VERSION" ios/App/App.xcodeproj/project.pbxproj
       - name: Write export options
         script: |
           mkdir -p build/ios/xcarchive build/ios/ipa
