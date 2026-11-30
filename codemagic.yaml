@@ -64,7 +64,13 @@ workflows:
           # precedence Xcode has, which settles it regardless of the cause.
           BUILD_NUM=$(date +%s)
           echo "Archiving with CURRENT_PROJECT_VERSION=$BUILD_NUM"
-          rm -rf build/DerivedData
+          # Not just DerivedData - if this machine's working directory is
+          # reused rather than a fresh clone, a pre-existing App.xcarchive
+          # at this exact path could be getting merged into rather than
+          # replaced outright, which would explain a value surviving every
+          # attempt to override it through the normal build settings paths.
+          rm -rf build
+          mkdir -p build/ios/xcarchive build/ios/ipa
           xcodebuild -workspace "ios/App/App.xcworkspace" -scheme "App" \
             -archivePath "build/ios/xcarchive/App.xcarchive" \
             -derivedDataPath "build/DerivedData" \
