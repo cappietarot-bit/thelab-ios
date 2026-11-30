@@ -70,6 +70,9 @@ workflows:
           EOF
       - name: Archive the app
         script: |
+          echo "--- CURRENT_PROJECT_VERSION as xcodebuild actually resolves it ---"
+          xcodebuild -workspace "ios/App/App.xcworkspace" -scheme "App" -configuration Release \
+            -showBuildSettings 2>/dev/null | grep -i "CURRENT_PROJECT_VERSION"
           xcodebuild -workspace "ios/App/App.xcworkspace" -scheme "App" \
             -archivePath "build/ios/xcarchive/App.xcarchive" \
             archive COMPILER_INDEX_STORE_ENABLE=NO \
